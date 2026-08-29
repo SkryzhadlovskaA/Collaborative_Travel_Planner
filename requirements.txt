@@ -1,0 +1,10 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+sqlalchemy==2.0.40
+asyncpg==0.30.0
+pydantic-settings==2.8.1
+bcrypt==4.3.0
+PyJWT==2.10.1
+aio-pika==9.5.5
+httpx==0.28.1
+greenlet==3.1.1

@@ -1,0 +1,153 @@
+x-service-environment: &service-environment
+  DATABASE_URL: postgresql+asyncpg://kompass:kompass@postgres:5432/kompass
+  RABBITMQ_URL: amqp://kompass:kompass@rabbitmq:5672/
+  JWT_SECRET: kompass-dev-secret-change-later
+  JWT_ALGORITHM: HS256
+  USER_SERVICE_URL: http://user-service:8000
+  GROUP_SERVICE_URL: http://group-service:8000
+  ITINERARY_SERVICE_URL: http://itinerary-service:8000
+  VOTE_SERVICE_URL: http://vote-service:8000
+  CHAT_SERVICE_URL: http://chat-service:8000
+
+x-service-build: &service-build
+  context: .
+  dockerfile: Dockerfile.service
+
+x-healthcheck: &python-health
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+  interval: 10s
+  timeout: 5s
+  retries: 8
+  start_period: 20s
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kompass
+      POSTGRES_PASSWORD: kompass
+      POSTGRES_DB: kompass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kompass -d kompass"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: kompass
+      RABBITMQ_DEFAULT_PASS: kompass
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+
+  user-service:
+    build:
+      <<: *service-build
+      args:
+        SERVICE: user-service
+    environment: *service-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *python-health
+    restart: unless-stopped
+
+  group-service:
+    build:
+      <<: *service-build
+      args:
+        SERVICE: group-service
+    environment: *service-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *python-health
+    restart: unless-stopped
+
+  itinerary-service:
+    build:
+      <<: *service-build
+      args:
+        SERVICE: itinerary-service
+    environment: *service-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      group-service:
+        condition: service_started
+    healthcheck: *python-health
+    restart: unless-stopped
+
+  vote-service:
+    build:
+      <<: *service-build
+      args:
+        SERVICE: vote-service
+    environment: *service-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      group-service:
+        condition: service_started
+      itinerary-service:
+        condition: service_started
+    healthcheck: *python-health
+    restart: unless-stopped
+
+  chat-service:
+    build:
+      <<: *service-build
+      args:
+        SERVICE: chat-service
+    environment: *service-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      group-service:
+        condition: service_started
+    healthcheck: *python-health
+    restart: unless-stopped
+
+  frontend:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      user-service:
+        condition: service_started
+      group-service:
+        condition: service_started
+      itinerary-service:
+        condition: service_started
+      vote-service:
+        condition: service_started
+      chat-service:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
