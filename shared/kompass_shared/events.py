@@ -17,13 +17,14 @@ import asyncio
 import json
 import logging
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import aio_pika
 from aio_pika import ExchangeType, Message
 from aio_pika.abc import AbstractIncomingMessage
+
+from kompass_shared.event_model import build_event, json_default
 
 logger = logging.getLogger(__name__)
 
@@ -31,15 +32,6 @@ logger = logging.getLogger(__name__)
 EXCHANGE_NAME = "kompass.events"
 
 EventHandler = Callable[[dict[str, Any]], Awaitable[None]]
-
-
-def json_default(value: Any) -> Any:
-    """JSON cannot store UUID or datetime objects — turn them into strings."""
-    if isinstance(value, UUID):
-        return str(value)
-    if isinstance(value, datetime):
-        return value.isoformat()
-    raise TypeError(f"Cannot serialize {type(value)}")
 
 
 class EventBus:
@@ -67,14 +59,7 @@ class EventBus:
 
     async def publish(self, routing_key: str, payload: dict[str, Any], event_id: UUID | None = None) -> UUID:
         """Send one event. Never raises to the caller — REST must still succeed."""
-        event_id = event_id or uuid4()
-        body = {
-            "event_id": str(event_id),
-            "event_type": routing_key,
-            "producer": self.service_name,
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
-            "payload": payload,
-        }
+        event_id, body = build_event(routing_key, payload, self.service_name, event_id=event_id)
         if self._exchange is None:
             logger.warning("RabbitMQ unavailable; dropping event %s", routing_key)
             return event_id
