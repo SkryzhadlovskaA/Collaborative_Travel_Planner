@@ -24,6 +24,7 @@ from kompass_shared.clients import get_group_member_count, get_proposal, require
 from kompass_shared.config import get_settings
 from kompass_shared.database import create_tables, make_engine, make_session_factory
 from kompass_shared.events import EventBus
+from kompass_shared.rules import majority_reached
 
 from .models import Vote
 
@@ -86,8 +87,7 @@ async def tally(session: AsyncSession, proposal_id: UUID, group_id: UUID, member
         yes=yes,
         no=no,
         member_count=member_count,
-        # Strict majority: 1 of 1 is enough; 2 people both need yes (1*2 > 2 is false)
-        majority_reached=yes * 2 > member_count,
+        majority_reached=majority_reached(yes, member_count),
         my_vote=mine,
     )
 
