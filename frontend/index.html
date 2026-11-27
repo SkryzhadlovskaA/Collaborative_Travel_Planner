@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kompass — plan the trip together</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,720&family=Figtree:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true">
+      <defs>
+        <pattern id="map-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+          <path d="M48 0H0V48" fill="none" stroke="currentColor" stroke-width="0.6" />
+        </pattern>
+      </defs>
+    </svg>
+    <div id="toast" class="toast" hidden></div>
+
+    <section id="login-screen" class="auth-page">
+      <div class="auth-visual" style="background-image: url('/img/venice.jpg')">
+        <div class="auth-visual-copy">
+          <p class="stamp-label">Boarding pass</p>
+          <h2>From the Erasmus flat to the night train — planned together.</h2>
+          <p>Exchange students plan the weekend together: cities, night trains, hostels, and the one itinerary that sticks.</p>
+        </div>
+        <svg class="route-line" viewBox="0 0 400 80" aria-hidden="true">
+          <path d="M10 50 C 80 10, 140 70, 210 30 S 330 20, 390 45" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 7" />
+          <circle cx="10" cy="50" r="5" fill="#fff" />
+          <circle cx="210" cy="30" r="5" fill="#f3c98b" />
+          <circle cx="390" cy="45" r="5" fill="#fff" />
+        </svg>
+      </div>
+      <div class="auth-card passport">
+        <p class="eyebrow">Erasmus+ mobility</p>
+        <div class="brand-row">
+          <span class="compass" aria-hidden="true">🧭</span>
+          <h1>Kompass</h1>
+        </div>
+        <p class="lede">Sign in to open your trip board.</p>
+        <form id="login-form" class="stack">
+          <label>Email <input name="email" type="email" value="anna@erasmus.test" autocomplete="username" required /></label>
+          <label>Password <input name="password" type="password" value="kompass" autocomplete="current-password" required /></label>
+          <button class="primary" type="submit">Sign in</button>
+        </form>
+        <p class="switch-auth">New here? <a href="#register">Create an account</a></p>
+        <p class="hint">Demo: <code>anna@erasmus.test</code> / <code>ben@erasmus.test</code> — password <code>kompass</code></p>
+      </div>
+    </section>
+
+    <section id="register-screen" class="auth-page" hidden inert aria-hidden="true">
+      <div class="auth-visual register" style="background-image: url('/img/train.jpg')">
+        <div class="auth-visual-copy">
+          <p class="stamp-label">New passport</p>
+          <h2>Pack a name. Invite the group. Pick a city later.</h2>
+          <p>Your account is the ticket. Trips, votes, and chat live on the board after this page.</p>
+        </div>
+      </div>
+      <div class="auth-card boarding">
+        <p class="eyebrow">Create your traveller profile</p>
+        <div class="brand-row">
+          <span class="compass" aria-hidden="true">🧭</span>
+          <h1>Join Kompass</h1>
+        </div>
+        <p class="lede">One account. As many group trips as you need.</p>
+        <form id="register-form" class="stack">
+          <label>Name on the ticket <input name="display_name" required minlength="2" placeholder="Anna Kowalska" autocomplete="name" /></label>
+          <label>Email <input name="email" type="email" required autocomplete="email" /></label>
+          <label>Password <input name="password" type="password" minlength="6" required autocomplete="new-password" /></label>
+          <button class="primary" type="submit">Create account</button>
+        </form>
+        <p class="switch-auth">Already have a pass? <a href="#login">Sign in</a></p>
+      </div>
+    </section>
+
+    <section id="app-screen" hidden inert aria-hidden="true">
+      <header class="topbar">
+        <div class="brand-row compact">
+          <span class="compass" aria-hidden="true">🧭</span>
+          <div>
+            <p class="logo">Kompass</p>
+            <p id="whoami" class="muted"></p>
+          </div>
+        </div>
+        <div class="flight-path" aria-hidden="true">
+          <span>Campus</span>
+          <span class="dots"></span>
+          <span>City</span>
+          <span class="dots"></span>
+          <span>Homebound</span>
+        </div>
+        <div id="health-pills" class="pills" aria-label="Service status"></div>
+        <button id="logout" type="button" class="ghost">Sign out</button>
+      </header>
+
+      <div class="workspace">
+        <aside class="rail">
+          <p class="rail-kicker">Your trips</p>
+          <h2>Travel groups</h2>
+          <form id="create-group-form" class="stack compact">
+            <input name="name" placeholder="Prague weekend, Interrail spring…" required />
+            <button class="primary" type="submit">Start a trip</button>
+          </form>
+          <form id="join-group-form" class="join-row">
+            <input name="invite_code" placeholder="Invite code" required />
+            <button type="submit">Join</button>
+          </form>
+          <div id="group-list" class="group-list"></div>
+        </aside>
+
+        <main class="board">
+          <div class="board-head">
+            <div>
+              <p class="rail-kicker" id="board-kicker">Shared board</p>
+              <h1 id="group-name">Choose a trip</h1>
+              <p id="group-members" class="muted">Create a trip or paste an invite code to open the full board.</p>
+            </div>
+            <div id="invite-box" class="invite" hidden>
+              <span>Show this code at the hostel desk — or to your friends</span>
+              <button id="copy-code" type="button"></button>
+            </div>
+          </div>
+
+          <div class="columns">
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Ideas on the table</h2>
+                <p class="muted">Cities, trains, stays, and plans. The group votes; winners go on the route.</p>
+              </div>
+              <form id="proposal-form" class="proposal-form">
+                <select name="kind">
+                  <option value="destination">Destination</option>
+                  <option value="transport">Transport</option>
+                  <option value="accommodation">Stay</option>
+                  <option value="activity">Activity</option>
+                </select>
+                <input name="title" placeholder="Lisbon · night train · 6-bed hostel" required />
+                <input name="description" placeholder="Why this option?" />
+                <button class="primary" type="submit">Propose</button>
+              </form>
+              <div id="proposal-list"></div>
+            </section>
+
+            <section class="panel itinerary-panel">
+              <div class="panel-head">
+                <h2>The route</h2>
+                <p class="muted">Accepted stops, in order. Majority vote or add by hand.</p>
+              </div>
+              <ol id="itinerary-list" class="itinerary"></ol>
+            </section>
+          </div>
+        </main>
+
+        <aside class="chat-rail">
+          <div class="chat-head">
+            <div>
+              <p class="rail-kicker">Group carriage</p>
+              <h2>Live chat</h2>
+            </div>
+            <span id="chat-status" class="status">offline</span>
+          </div>
+          <p id="chat-banner" class="banner" hidden>
+            Chat is in a tunnel right now. Voting and the itinerary still work; this panel will reconnect.
+          </p>
+          <div id="chat-log" class="chat-log"></div>
+          <form id="chat-form" class="chat-form">
+            <input name="content" placeholder="Message the travellers…" autocomplete="off" />
+            <button class="primary" type="submit">Send</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <script src="/js/app.js"></script>
+  </body>
+</html>
